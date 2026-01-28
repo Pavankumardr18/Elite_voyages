@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookings - CRUD</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="p-4">
+
+<h2 class="text-center mb-4">Bookings (CRUD)</h2>
+
+<!-- CREATE FORM -->
+<div class="card p-3 mb-4 shadow-sm">
+    <h5>Add New Booking</h5>
+
+    <div class="row mt-2">
+        <div class="col-md-3">
+            <input id="firstName" class="form-control" placeholder="First Name">
+        </div>
+        <div class="col-md-3">
+            <input id="lastName" class="form-control" placeholder="Last Name">
+        </div>
+        <div class="col-md-2">
+            <input id="trip" class="form-control" placeholder="Trip Name">
+        </div>
+        <div class="col-md-2">
+            <input id="people" type="number" min="1" class="form-control" placeholder="People">
+        </div>
+        <div class="col-md-2">
+            <input id="date" type="date" class="form-control">
+        </div>
+        <div class="col-md-12 mt-2 text-end">
+            <button class="btn btn-primary" onclick="createBooking()">Add Booking</button>
+        </div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<table class="table table-bordered shadow">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Trip</th>
+            <th>People</th>
+            <th>Date</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody id="data"></tbody>
+</table>
+
+<script>
+
+const BASE_URL = "http://127.0.0.1:9090/api/bookings";
+
+// ======================= LOAD DATA ===========================
+async function loadData() {
+    const res = await fetch(`${BASE_URL}/all`);
+    const list = await res.json();
+
+    let html = "";
+    list.forEach(b => {
+        html += `
+            <tr>
+                <td>${b.id}</td>
+                <td>${b.firstName} ${b.lastName}</td>
+                <td>${b.trip}</td>
+                <td>${b.people}</td>
+                <td>${b.date ?? "-"}</td>
+                <td>
+                    <button class="btn btn-success btn-sm" onclick="increase(${b.id}, ${b.people})">+1</button>
+                    <button class="btn btn-warning btn-sm" onclick="editBooking(${b.id})">Edit</button>
+                    <button class="btn btn-danger btn-sm" onclick="removeBooking(${b.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("data").innerHTML = html;
+}
+
+loadData();
+
+// ======================= CREATE BOOKING ===========================
+async function createBooking() {
+
+    let fn = document.getElementById("firstName").value.trim();
+    let ln = document.getElementById("lastName").value.trim();
+    let trip = document.getElementById("trip").value.trim();
+    let ppl = parseInt(document.getElementById("people").value);
+    let date = document.getElementById("date").value;
+
+    if (!fn || !ln || !trip || !ppl || !date) {
+        alert("Enter all fields!");
+        return;
+    }
+
+    let dto = {
+        firstName: fn,
+        lastName: ln,
+        trip: trip,
+        people: ppl,
+        date: date,
+        price: 0
+    };
+
+    await fetch(`${BASE_URL}/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dto)
+    });
+
+    loadData();
+
+    document.getElementById("firstName").value = "";
+    document.getElementById("lastName").value = "";
+    document.getElementById("trip").value = "";
+    document.getElementById("people").value = "";
+    document.getElementById("date").value = "";
+}
+
+// ======================= DELETE BOOKING ===========================
+async function removeBooking(id) {
+    await fetch(`${BASE_URL}/delete/${id}`, { method: "DELETE" });
+    loadData();
+}
+
+// ======================= UPDATE +1 ===========================
+async function increase(id, people) {
+    await fetch(`${BASE_URL}/update/${id}/${people + 1}`, { method: "PUT" });
+    loadData();
+}
+
+// ======================= EDIT BOOKING ===========================
+async function editBooking(id) {
+
+    const res = await fetch(`${BASE_URL}/all`);
+    const list = await res.json();
+    const b = list.find(x => x.id === id);
+
+    if (!b) return;
+
+    let newFirst = prompt("First Name:", b.firstName);
+    if (newFirst === null) return;
+
+    let newLast = prompt("Last Name:", b.lastName);
+    if (newLast === null) return;
+
+    let newTrip = prompt("Trip:", b.trip);
+    if (newTrip === null) return;
+
+    let newPeople = prompt("People:", b.people);
+    if (newPeople === null) return;
+
+    let newDate = prompt("Date (YYYY-MM-DD):", b.date);
+    if (newDate === null) return;
+
+    let dto = {
+        id: id,
+        firstName: newFirst,
+        lastName: newLast,
+        trip: newTrip,
+        people: parseInt(newPeople),
+        date: newDate,
+        price: b.price
+    };
+
+    await fetch(`${BASE_URL}/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dto)
+    });
+
+    loadData();
+}
+
+</script>
+
+</body>
+</html>
